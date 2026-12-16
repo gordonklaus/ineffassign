@@ -16,6 +16,8 @@ For basic usage, run the following command from the root of your project:
 
 Which will analyze all packages beneath the current directory.
 
+Use `ineffassign -relative ./...` to report diagnostic paths relative to the current directory.
+
 ## Exit Codes
 
 ineffassign returns 1 if any problems were found in the checked files.  It returns 3 if there were any invalid arguments.
