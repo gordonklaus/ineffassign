@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"log"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -23,8 +24,9 @@ func main() {
 	log.SetPrefix(ineffassign.Analyzer.Name + ": ")
 
 	var (
-		printVersion = flag.Bool("version", false, "print ineffassign version")
-		_            = flag.Bool("n", false, "no effect (deprecated)")
+		printVersion  = flag.Bool("version", false, "print ineffassign version")
+		relativePaths = flag.Bool("relative", false, "report diagnostic paths relative to the working directory")
+		_             = flag.Bool("n", false, "no effect (deprecated)")
 	)
 	flag.Usage = func() {
 		paras := strings.Split(ineffassign.Analyzer.Doc, "\n\n")
@@ -59,6 +61,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	var workingDir string
+	if *relativePaths {
+		workingDir, err = os.Getwd()
+		if err != nil {
+			log.Print(err)
+			os.Exit(1)
+		}
+	}
+
 	diagnostics := make([][]analysis.Diagnostic, len(pkgs))
 	var wg sync.WaitGroup
 	for i, pkg := range pkgs {
@@ -80,6 +91,11 @@ func main() {
 	for i, pkg := range pkgs {
 		for _, d := range diagnostics[i] {
 			pos := pkg.Fset.Position(d.Pos)
+			if workingDir != "" {
+				if relative, err := filepath.Rel(workingDir, pos.Filename); err == nil {
+					pos.Filename = relative
+				}
+			}
 			fmt.Fprintf(os.Stderr, "%s: %s\n", pos, d.Message)
 			exitcode = 3
 		}
